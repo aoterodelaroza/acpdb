@@ -25,6 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <map>
 #include <vector>
 #include <cstring>
+#include <cctype>
 #include "parseutils.h"
 #include "globals.h"
 
@@ -129,16 +130,28 @@ int structure::readposcar(const std::string &filename){
 
   // read the scale factor and the lattice vectors
   double scale, raux[9];
-  ifile >> scale;
+  std::getline(ifile,line);
   if (ifile.fail()) return 2;
-  if (std::abs(scale - 1.0) > 1e-10) {
-    std::cout << "The scale factor in the POSCAR file must be one" << std::endl;
+  std::list<std::string> sfields = list_all_words(line);
+  if (sfields.size() != 1) {
+    std::cout << "The POSCAR file must have a single scale factor" << std::endl;
+    return 2;
+  }
+  try {
+    scale = std::stod(sfields.front());
+  } catch (const std::exception &e) {
+    return 2;
+  }
+  if (scale <= 0.0) {
+    std::cout << "The scale factor in the POSCAR file must be positive" << std::endl;
     return 2;
   }
 
   // read the lattice vectors
-  for (int i=0; i<9; i++)
+  for (int i=0; i<9; i++){
     ifile >> raux[i];
+    raux[i] *= scale;
+  }
   if (ifile.fail()) return 2;
 
   // read the atomic symbols
@@ -163,8 +176,10 @@ int structure::readposcar(const std::string &filename){
   std::string convstr;
   ifile >> convstr;
   if (ifile.fail()) return 2;
-  if (convstr[0] != 'D' && convstr[0] != 'd'){
-    std::cout << "The conversion string in the POSCAR must be Direct" << std::endl;
+  char cc = std::toupper(convstr[0]);
+  bool iscart = (cc == 'C' || cc == 'K');
+  if (!iscart && cc != 'D'){
+    std::cout << "The conversion string in the POSCAR must be Direct or Cartesian" << std::endl;
     return 2;
   }
 
@@ -187,6 +202,31 @@ int structure::readposcar(const std::string &filename){
   // copy over the lattice vectors
   for (int i=0; i<9; i++)
     r[i] = raux[i];
+
+  // Cartesian coordinates: scale, then convert to fractional, x = c * R^-1
+  // (the rows of R are the lattice vectors)
+  if (iscart){
+    double rinv[9];
+    rinv[0] = r[4]*r[8] - r[5]*r[7];
+    rinv[1] = r[2]*r[7] - r[1]*r[8];
+    rinv[2] = r[1]*r[5] - r[2]*r[4];
+    rinv[3] = r[5]*r[6] - r[3]*r[8];
+    rinv[4] = r[0]*r[8] - r[2]*r[6];
+    rinv[5] = r[2]*r[3] - r[0]*r[5];
+    rinv[6] = r[3]*r[7] - r[4]*r[6];
+    rinv[7] = r[1]*r[6] - r[0]*r[7];
+    rinv[8] = r[0]*r[4] - r[1]*r[3];
+    double det = r[0]*rinv[0] + r[1]*rinv[3] + r[2]*rinv[6];
+    if (std::abs(det) < 1e-10) {
+      std::cout << "The lattice vectors in the POSCAR file are linearly dependent" << std::endl;
+      return 2;
+    }
+    for (int iat = 0; iat < nat; iat++){
+      double c[3] = {x[3*iat+0], x[3*iat+1], x[3*iat+2]};
+      for (int j = 0; j < 3; j++)
+        x[3*iat+j] = scale / det * (c[0] * rinv[0+j] + c[1] * rinv[3+j] + c[2] * rinv[6+j]);
+    }
+  }
 
   // name of the structure
   size_t pos = filename.find_last_of("._");

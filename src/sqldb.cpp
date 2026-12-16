@@ -1259,10 +1259,10 @@ INSERT INTO Properties (key,property_type,setid,orderid,nstructures,structures,c
 	    structure s;
 	    if (ixyz == 0) {
 	      if (s.readxyz(file.string()))
-		throw std::runtime_error("Error reading file: " + *it);
+		throw std::runtime_error("Error reading file: " + file.string());
 	    } else if (ixyz == 1) {
 	      if (s.readposcar(file.string()))
-		throw std::runtime_error("Error reading file: " + *it);
+		throw std::runtime_error("Error reading file: " + file.string());
 	    }
 	    int nat = s.get_nat();
 	    st.bind((char *) ":ISMOLECULE",s.ismolecule()?1:0);
@@ -1356,11 +1356,11 @@ INSERT INTO Properties (key,property_type,setid,orderid,nstructures,structures,c
 	      throw std::runtime_error("Failed inserting property in INSERT_SET_XYZ");
 	  }
 	} else {
-	  throw std::runtime_error("File or directory not found: " + *it);
+	  throw std::runtime_error("File or directory not found: " + *it + " (wildcards are not expanded; give the directory and, optionally, a regular expression)");
 	}
       }
     } else {
-      throw std::runtime_error("File or directory not found: " + tokens.front());
+      throw std::runtime_error("File or directory not found: " + tokens.front() + " (wildcards are not expanded; give the directory and, optionally, a regular expression)");
     }
   }
 

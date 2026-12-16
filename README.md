@@ -260,9 +260,17 @@ extension. If the keyword POSCAR is present, also add structures
 corresponding to POSCAR files `poscar1.s`, etc. Alternatively, add all
 POSCAR files in directory `directory.s` that match the regular
 expression `regexp.s` (awk style). If `regexp.s` is not given, add all
-files in the directory with POSCAR extension. If the structures already
+files in the directory with POSCAR extension. Shell wildcards
+(`*.POSCAR`) are not expanded: use the directory and the regular
+expression instead. Relative paths are relative to the directory of
+the input file (the current directory when the input is read from
+standard input). If the structures already
 exist in the database, the insertion is not carried out and the corresponding
-structure files are not read.
+structure files are not read. POSCAR files may give the atomic positions
+in `Direct` or `Cartesian` coordinates, with a single positive scale
+factor (a negative scale factor, the cell volume, and the three
+per-axis scale factors of VASP 6 are not accepted), and
+must have the line with the atomic symbols (VASP 5 format).
 
 If PROPERTY_TYPE is present, insert properties corresponding to each
 of the structures inserted. The property type is given by `prop.s`
