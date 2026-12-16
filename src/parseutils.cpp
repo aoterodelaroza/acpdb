@@ -89,6 +89,7 @@ std::unordered_map<std::string,std::string> map_keyword_pairs(std::istream &is, 
   std::string ukeyw, keyw, line;
   while(get_next_line(is,line)){
     std::istringstream iss(line);
+    keyw.clear();
     iss >> keyw;
     if (keyw.empty()) continue;
 
